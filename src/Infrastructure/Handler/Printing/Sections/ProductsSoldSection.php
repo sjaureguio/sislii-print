@@ -13,18 +13,22 @@ use Mike42\Escpos\Printer;
 class ProductsSoldSection extends AbstractSection
 {
     // --- Constantes para el formato de la tabla de categorías ---
-    private const int CAT_NAME_WIDTH = 24;
-    private const int CAT_QTY_WIDTH = 6;
-    private const int CAT_AMOUNT_WIDTH = 10;
-    private const int CAT_PERCENT_WIDTH = 8;
+    private const int CAT_NAME_WIDTH = 36;
+    private const int CAT_QTY_WIDTH = 7;
+    private const int CAT_AMOUNT_WIDTH = 12;
+    private const int CAT_PERCENT_WIDTH = 9;
 
     public function print(Printer $printer, PrintText $text, object $data): void
     {
         $productsSold = $data->products_sold;
 
         $printer->feed();
+        $printer->setFont(Printer::FONT_B);
         $text($this->separator, false);
+        $printer->setTextSize(2, 1);
         $this->printTitle($printer, $text, 'PRODUCTOS VENDIDOS');
+        $printer->setTextSize(1, 1);
+        $printer->setFont(Printer::FONT_B);
         $this->printProductTableHeader($printer, $text);
         $this->printProductItems($text, $productsSold->items);
         $this->printTotals($printer, $text, $productsSold->totals);
@@ -36,7 +40,7 @@ class ProductsSoldSection extends AbstractSection
     {
         $printer->setJustification();
         $text($this->separator, false);
-        $text('CANT PRODUCTO                       P.U.   TOTAL');
+        $text(str_pad('CANT', 6) . str_pad('PRODUCTO', 40) . str_pad('P.U.', 9, ' ', STR_PAD_LEFT) . str_pad('TOTAL', 9, ' ', STR_PAD_LEFT));
         $text($this->separator, false);
         $printer->setDoubleStrike(false);
     }
@@ -44,11 +48,11 @@ class ProductsSoldSection extends AbstractSection
     private function printProductItems(PrintText $text, array $items): void
     {
         foreach ($items as $item) {
-            $qty = str_pad($item->quantity_sold, 5);
-            $product = mb_substr($item->product_name, 0, 28);
-            $product = $product . str_repeat(' ', 28 - mb_strlen($product));
-            $unitP = str_pad(number_format((float)$item->unit_price, 2), 7, ' ', STR_PAD_LEFT);
-            $total = str_pad(number_format((float)$item->total, 2), 8, ' ', STR_PAD_LEFT);
+            $qty = str_pad($item->quantity_sold, 6);
+            $product = mb_substr($item->product_name, 0, 40);
+            $product = $product . str_repeat(' ', 40 - mb_strlen($product));
+            $unitP = str_pad(number_format((float)$item->unit_price, 2), 9, ' ', STR_PAD_LEFT);
+            $total = str_pad(number_format((float)$item->total, 2), 9, ' ', STR_PAD_LEFT);
             $text($qty . $product . $unitP . $total);
         }
     }
@@ -58,7 +62,7 @@ class ProductsSoldSection extends AbstractSection
         $text($this->separator, false);
         $printer->setJustification(Printer::JUSTIFY_RIGHT);
         $grandTotal = floatval($totals->grand_total);
-        $printer->setFont();
+        $printer->setFont(Printer::FONT_B);
         $printer->setDoubleStrike();
         $text('TOTAL VENDIDO: ' . $this->formatAmount($grandTotal));
         $printer->setDoubleStrike(false);
@@ -72,6 +76,7 @@ class ProductsSoldSection extends AbstractSection
     {
         $text($this->separator, false);
         $this->printTitle($printer, $text, 'VENTAS POR CATEGORIA');
+        $printer->setFont(Printer::FONT_B);
 
         $categorySales = $this->calculateCategorySales($productsSold->items);
         $grandTotal = (float) $productsSold->totals->grand_total;

@@ -24,6 +24,7 @@ use Exception;
 class CashHandler
 {
     private const string SEPARATOR_48 = "================================================\n";
+    private const string SEPARATOR_64 = "================================================================\n";
 
     /** @var BalanceSectionPrinterInterface[] */
     private array $sections;
@@ -36,9 +37,9 @@ class CashHandler
             new HeaderSection(self::SEPARATOR_48),
             new FinalSummarySection(self::SEPARATOR_48),
             new IncomeSection(self::SEPARATOR_48),
-            new ProductsSoldSection(self::SEPARATOR_48),
+            new ProductsSoldSection(self::SEPARATOR_64),
             new ExpenseSection(self::SEPARATOR_48),
-            new StockSection(self::SEPARATOR_48),
+            new StockSection(self::SEPARATOR_64),
         ];
     }
 

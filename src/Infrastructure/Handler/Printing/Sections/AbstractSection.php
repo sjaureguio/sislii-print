@@ -67,6 +67,39 @@ abstract class AbstractSection implements BalanceSectionPrinterInterface
         return 'S/ ' . number_format($amount, 2);
     }
 
+    protected function padRight(string $value, int $width): string
+    {
+        $value = mb_substr($value, 0, $width);
+        return $value . str_repeat(' ', $width - mb_strlen($value));
+    }
+
+    /** @return string[] */
+    protected function wrapWords(string $value, int $width): array
+    {
+        $lines = [];
+        $line = '';
+
+        foreach (preg_split('/\s+/u', trim($value)) ?: [] as $word) {
+            if ($line !== '' && mb_strlen($line . ' ' . $word) > $width) {
+                $lines[] = $line;
+                $line = '';
+            }
+
+            while (mb_strlen($word) > $width) {
+                $lines[] = mb_substr($word, 0, $width);
+                $word = mb_substr($word, $width);
+            }
+
+            $line = $line === '' ? $word : $line . ' ' . $word;
+        }
+
+        if ($line !== '') {
+            $lines[] = $line;
+        }
+
+        return $lines ?: [''];
+    }
+
     /**
      * Imprime una fila etiqueta–valor alineada en columnas fijas.
      * Usado en FinalSummarySection.

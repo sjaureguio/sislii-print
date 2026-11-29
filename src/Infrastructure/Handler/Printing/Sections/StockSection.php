@@ -11,7 +11,7 @@ use Mike42\Escpos\Printer;
  */
 class StockSection extends AbstractSection
 {
-    private const int PAPER_WIDTH = 48;
+    private const int NAME_WIDTH = 24;
 
     public function print(Printer $printer, PrintText $text, object $data): void
     {
@@ -20,37 +20,48 @@ class StockSection extends AbstractSection
         }
 
         $printer->feed();
-        $text($this->separator, false);
-        $this->printTitle($printer, $text, 'MOVIMIENTO DE STOCK');
-        $text('Inicial = anterior + ingresos');
-        $text('Final = inicial - salidas');
+        $printer->setFont(Printer::FONT_B);
+        // $text($this->separator, false);
+        $printer->setFont();
+        $printer->setJustification(Printer::JUSTIFY_CENTER);
+        $printer->setDoubleStrike();
+        $printer->setTextSize(2, 1);
+        $text('INVENTARIO');
+        $printer->setTextSize(1, 1);
+        $printer->setDoubleStrike(false);
+        $printer->setFont(Printer::FONT_B);
+        $printer->setJustification();
+        //$text('Inicial = anterior + ingresos | Final = inicial - salidas');
 
         foreach ($data->kardex as [$warehouse, $rows]) {
             $text($this->separator, false);
             $text('ALMACEN: ' . $warehouse);
-            $text(sprintf(
-                '%9s%9s%9s%9s%9s',
-                'Anterior',
-                'Ingresos',
-                'Inicial',
-                'Salidas',
-                'Final'
-            ));
+            $text(str_pad('PRODUCTO / INSUMO', self::NAME_WIDTH)
+                . sprintf('%8s%8s%8s%8s', 'Ant.', 'Ing.', 'Inic.', 'Sal.'), false);
+            $printer->setEmphasis();
+            $text(sprintf('%8s', 'Final'));
+            $printer->setEmphasis(false);
             $text($this->separator, false);
 
             foreach ($rows as [$name, $previous, $entries, $initial, $exits, $final]) {
-                foreach (mb_str_split(trim((string) $name), self::PAPER_WIDTH, 'UTF-8') as $line) {
-                    $text($line);
-                }
+                $nameParts = $this->wrapWords((string) $name, self::NAME_WIDTH);
+                $firstPart = array_shift($nameParts) ?? '';
+                $nameCell = $this->padRight($firstPart, self::NAME_WIDTH);
 
-                $text(sprintf(
-                    '%9s%9s%9s%9s%9s',
+                $text($nameCell . sprintf(
+                    '%8s%8s%8s%8s',
                     $this->formatStock($previous),
                     $this->formatStock($entries),
                     $this->formatStock($initial),
                     $this->formatStock($exits),
-                    $this->formatStock($final),
-                ));
+                ), false);
+                $printer->setEmphasis();
+                $text(sprintf('%8s', $this->formatStock($final)));
+                $printer->setEmphasis(false);
+
+                foreach ($nameParts as $part) {
+                    $text('  ' . $part);
+                }
             }
         }
 
@@ -61,4 +72,5 @@ class StockSection extends AbstractSection
     {
         return rtrim(rtrim(number_format((float) $value, 3, '.', ''), '0'), '.');
     }
+
 }

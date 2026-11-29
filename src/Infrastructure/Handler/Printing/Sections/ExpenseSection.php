@@ -23,6 +23,7 @@ class ExpenseSection extends AbstractSection
         $hasMovements = !empty($expense->movements->details);
 
         $printer->feed();
+        $printer->setFont();
         $printer->setJustification(Printer::JUSTIFY_CENTER);
         $printer->setTextSize(2, 1);
         $printer->setDoubleStrike();
