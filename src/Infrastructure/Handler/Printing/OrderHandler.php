@@ -49,16 +49,13 @@ class OrderHandler
             $this->printer->setDoubleStrike(false);
             $this->text->new($this->separator, false);
 
-            $this->printer->setTextSize(2, 1);
-            $this->printer -> setFont(Printer::FONT_B);
 
+            $this->printer->setTextSize(1, 1);
+            $this->printer -> setFont();
             foreach ($prodArea->items as $item) {
-                $product = mb_substr($item->name, 0, 29);
-                $product = $product . str_repeat(' ', 29 - mb_strlen($product));
-
-                $quantity = str_pad((string) $item->quantity, 3);
-
-                $this->text->new($quantity . $product, false);
+                $product = mb_substr($item->name, 0, 58);
+                $quantity = str_pad((string) $item->quantity, 6);
+                $this->text->new($quantity . $product);
                 $text = '';
                 if (isset($item->notes)) {
                     $text .= $item->notes;
@@ -69,11 +66,6 @@ class OrderHandler
                 if ($text !== '') {
                     $this->text->new($text);
                 }
-                $this->printer->setTextSize(1, 1);
-                $this->printer->setFont();
-                $this->text->new($this->separator);
-                $this->printer->setFont(Printer::FONT_B);
-                $this->printer->setTextSize(2, 1);
             }
             $this->printer->setTextSize(1, 1);
             $this->printer -> setFont();
