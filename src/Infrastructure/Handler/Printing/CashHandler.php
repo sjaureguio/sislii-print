@@ -9,6 +9,7 @@ use App\Infrastructure\Handler\Printing\Sections\FinalSummarySection;
 use App\Infrastructure\Handler\Printing\Sections\HeaderSection;
 use App\Infrastructure\Handler\Printing\Sections\IncomeSection;
 use App\Infrastructure\Handler\Printing\Sections\ProductsSoldSection;
+use App\Infrastructure\Handler\Printing\Sections\StockSection;
 use App\Infrastructure\Handler\Printing\Shared\Connector;
 use App\Infrastructure\Handler\Printing\Shared\PrintText;
 use Exception;
@@ -37,6 +38,7 @@ class CashHandler
             new IncomeSection(self::SEPARATOR_48),
             new ProductsSoldSection(self::SEPARATOR_48),
             new ExpenseSection(self::SEPARATOR_48),
+            new StockSection(self::SEPARATOR_48),
         ];
     }
 
