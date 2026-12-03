@@ -67,10 +67,4 @@ class StockSection extends AbstractSection
 
         $text($this->separator, false);
     }
-
-    private function formatStock(float|int|string $value): string
-    {
-        return rtrim(rtrim(number_format((float) $value, 3, '.', ''), '0'), '.');
-    }
-
 }

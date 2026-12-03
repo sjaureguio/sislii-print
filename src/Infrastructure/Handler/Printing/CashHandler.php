@@ -52,17 +52,19 @@ class CashHandler
         try {
             $connector = new Connector($data->printer);
             $printer   = $connector->getPrinter();
-            $printer->initialize();
+            try {
+                $printer->initialize();
+                $text = new PrintText($printer);
 
-            $text = new PrintText($printer);
+                foreach ($this->sections as $section) {
+                    $section->print($printer, $text, $data);
+                }
 
-            foreach ($this->sections as $section) {
-                $section->print($printer, $text, $data);
+                $printer->feed(3);
+                $printer->cut();
+            } finally {
+                $printer->close();
             }
-
-            $printer->feed(3);
-            $printer->cut();
-            $printer->close();
 
             return [
                 'success' => true,

@@ -32,7 +32,9 @@
         "slim/slim": "^4.10",
         "ext-zlib": "*",
       "ext-mbstring": "*",
-      "ext-iconv": "*"
+      "ext-iconv": "*",
+      "ext-ctype": "*",
+      "ext-openssl": "*"
     },
     "require-dev": {
         "jangregor/phpstan-prophecy": "^1.0.0",

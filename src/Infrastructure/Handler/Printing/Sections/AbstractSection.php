@@ -67,6 +67,11 @@ abstract class AbstractSection implements BalanceSectionPrinterInterface
         return 'S/ ' . number_format($amount, 2);
     }
 
+    protected function formatStock(float|int|string $value): string
+    {
+        return rtrim(rtrim(number_format((float) $value, 3, '.', ''), '0'), '.');
+    }
+
     protected function padRight(string $value, int $width): string
     {
         $value = mb_substr($value, 0, $width);

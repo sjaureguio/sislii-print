@@ -6,6 +6,7 @@ use App\Infrastructure\Handler\Printing\Shared\Connector;
 use App\Infrastructure\Handler\Printing\Shared\PrintText;
 use Exception;
 use Mike42\Escpos\Printer;
+use Throwable;
 
 class OrderHandler
 {
@@ -33,7 +34,7 @@ class OrderHandler
             if (isset($data->desk_name) && isset($data->salon_name)) {
                 $this->text->new(join(' - ', [$data->salon_name, $data->desk_name]));
             }
-            if ($data->sale_channel_id === '01') {
+            if ($data->sale_channel_id === '01' || $data->sale_channel_id === '04') {
                 $this->text->new('PARA LLEVAR');
             }
             if ($data->sale_channel_id === '03') {
@@ -87,6 +88,45 @@ class OrderHandler
                 'message' => $e->getMessage()
             ];
         }
+    }
+
+    public function printCommandThenPreaccount(object $command, object $preaccount): array
+    {
+        if (empty($command->areas)) {
+            return ['success' => false, 'message' => 'El pedido no tiene comandas para imprimir.'];
+        }
+
+        $allCommandsPrinted = true;
+        foreach ($command->areas as $area) {
+            $command->area = $area;
+            try {
+                if (!$this->printCommand($command)['success']) {
+                    $allCommandsPrinted = false;
+                }
+            } catch (Throwable) {
+                $allCommandsPrinted = false;
+            }
+        }
+
+        if (!$allCommandsPrinted) {
+            return [
+                'success' => false,
+                'message' => 'No se confirmaron todas las comandas. La precuenta no se imprimió.'
+            ];
+        }
+
+        try {
+            if ($this->printPreAccount($preaccount)['success']) {
+                return ['success' => true, 'message' => 'Comandas y precuenta impresas.'];
+            }
+        } catch (Throwable) {
+            // The commands already printed, so the caller must not repeat the batch.
+        }
+
+        return [
+            'success' => false,
+            'message' => 'Las comandas se imprimieron. No se confirmó la impresión de la precuenta.'
+        ];
     }
 
     public function printPreAccount(object $data): array
@@ -222,6 +262,12 @@ class OrderHandler
             if (isset($delivery->note)) {
                 $this->text->new("NOTAS: " . $data->delivery->note);
             }
+        }
+
+        if ($saleChannelId === '04' && isset($data->takeaway)) {
+            $this->printer->setTextSize(2, 1);
+            $this->text->new("CLIENTE: " . $data->takeaway->customer_name);
+            $this->printer->setTextSize(1, 1);
         }
     }
 }
