@@ -96,19 +96,7 @@ class OrderHandler
             return ['success' => false, 'message' => 'El pedido no tiene comandas para imprimir.'];
         }
 
-        $allCommandsPrinted = true;
-        foreach ($command->areas as $area) {
-            $command->area = $area;
-            try {
-                if (!$this->printCommand($command)['success']) {
-                    $allCommandsPrinted = false;
-                }
-            } catch (Throwable) {
-                $allCommandsPrinted = false;
-            }
-        }
-
-        if (!$allCommandsPrinted) {
+        if (!$this->printCommands($command)) {
             return [
                 'success' => false,
                 'message' => 'No se confirmaron todas las comandas. La precuenta no se imprimió.'
@@ -127,6 +115,117 @@ class OrderHandler
             'success' => false,
             'message' => 'Las comandas se imprimieron. No se confirmó la impresión de la precuenta.'
         ];
+    }
+
+    public function printOrderWithCancellation(object $data): array
+    {
+        $cancellation = $data->cancellation;
+        $allNoticesPrinted = true;
+        foreach ($cancellation->areas as $area) {
+            try {
+                $this->printCancellationNotice($data, $area, $cancellation->kind);
+            } catch (Throwable) {
+                $allNoticesPrinted = false;
+            }
+        }
+
+        if (isset($data->preaccount)) {
+            $commandResult = $this->printCommandThenPreaccount($data, $data->preaccount);
+        } else {
+            $commandResult = $this->printCommands($data)
+                ? ['success' => true]
+                : ['success' => false, 'message' => 'No se pudieron confirmar todas las comandas nuevas.'];
+        }
+
+        if ($allNoticesPrinted) {
+            return $commandResult;
+        }
+
+        $message = 'No se pudieron confirmar todos los avisos de anulación o reducción.';
+        if (!$commandResult['success']) {
+            $message .= ' ' . $commandResult['message'];
+        }
+
+        return ['success' => false, 'message' => $message];
+    }
+
+    private function printCommands(object $command): bool
+    {
+        $allCommandsPrinted = true;
+        foreach ($command->areas as $area) {
+            $command->area = $area;
+            try {
+                if (!$this->printCommand($command)['success']) {
+                    $allCommandsPrinted = false;
+                }
+            } catch (Throwable) {
+                $allCommandsPrinted = false;
+            }
+        }
+
+        return $allCommandsPrinted;
+    }
+
+    private function printCancellationNotice(object $order, object $area, string $kind): void
+    {
+        $title = match ($kind) {
+            'full' => 'PEDIDO ANULADO',
+            'item' => 'PRODUCTO ANULADO',
+            'reduction' => 'CANTIDAD REDUCIDA',
+        };
+        $channel = match ($order->sale_channel_id) {
+            '01' => 'VENTA RÁPIDA',
+            '02' => 'SALÓN',
+            '03' => 'DELIVERY',
+            '04' => 'PARA LLEVAR',
+            default => '',
+        };
+
+        $this->getHeader(new Connector($area->printer));
+        try {
+            $this->printer->setTextSize(1, 2);
+            $this->printer->setEmphasis();
+            $this->text->new($title);
+            $this->text->new('PEDIDO #'.$order->order_number);
+            $this->printer->setEmphasis(false);
+            $this->printer->setTextSize(1, 1);
+
+            $this->text->new($area->area_name);
+            if (isset($order->desk_name, $order->salon_name)) {
+                $this->text->new($order->salon_name.' / Mesa '.$order->desk_name);
+            } elseif ($channel !== '') {
+                $this->text->new($channel);
+            }
+
+            $this->printGeneralData($order);
+            foreach ($area->items as $item) {
+                $this->text->new($this->separator, false);
+                $this->printer->setEmphasis();
+                $this->text->new($item->name);
+                $quantity = 'RETIRAR: '.$item->quantity;
+                if ($kind === 'reduction') {
+                    $quantity .= '   RESTAN: '.$item->remaining;
+                }
+                $this->text->new($quantity);
+                $this->printer->setEmphasis(false);
+
+                if ($item->to_take_away && $order->sale_channel_id === '02') {
+                    $this->text->new('PARA LLEVAR');
+                }
+                if (is_string($item->notes ?? null) && trim($item->notes) !== '') {
+                    $this->text->new('Nota del producto: '.$item->notes);
+                }
+                if (!empty($item->reason) && $item->reason !== 'No especificado') {
+                    $this->text->new('Motivo: '.$item->reason);
+                }
+            }
+
+            $this->text->new($this->separator, false);
+            $this->printer->feed(2);
+            $this->printer->cut();
+        } finally {
+            $this->printer->close();
+        }
     }
 
     public function printPreAccount(object $data): array

@@ -43,6 +43,9 @@ return function (App $app) {
         $group->get('/orders', function (Request $request, Response $response) {
             $data = validateAndDecode($request);
             $prt = new OrderHandler();
+            if (isset($data->cancellation)) {
+                return printTicketReply($response, $prt->printOrderWithCancellation($data));
+            }
             if (isset($data->preaccount)) {
                 $preaccount = $data->preaccount;
                 unset($data->preaccount);
