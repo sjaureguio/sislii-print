@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b74c34970f0d9450574e1b6afc1c9466",
+    "content-hash": "a163c26e7d5dcccbe126fbe0e239d8b1",
     "packages": [
         {
             "name": "fig/http-message-util",
@@ -3862,9 +3862,7 @@
         "ext-json": "*",
         "ext-zlib": "*",
         "ext-mbstring": "*",
-        "ext-iconv": "*",
-        "ext-ctype": "*",
-        "ext-openssl": "*"
+        "ext-iconv": "*"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"

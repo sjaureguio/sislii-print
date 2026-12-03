@@ -12,7 +12,6 @@ use App\Infrastructure\Handler\Printing\PrintSaleReceiptHandler;
 use App\Infrastructure\Handler\Printing\SaleNoteHandler;
 use App\Infrastructure\Handler\Printing\PrintHandler;
 use App\Infrastructure\Handler\Printing\StockBalanceHandler;
-use App\Infrastructure\Handler\Printing\Shared\EncryptedTicket;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\App;
@@ -44,6 +43,12 @@ return function (App $app) {
         $group->get('/orders', function (Request $request, Response $response) {
             $data = validateAndDecode($request);
             $prt = new OrderHandler();
+            if (isset($data->preaccount)) {
+                $preaccount = $data->preaccount;
+                unset($data->preaccount);
+                return printTicketReply($response, $prt->printCommandThenPreaccount($data, $preaccount));
+            }
+
             foreach ($data->areas as $area) {
                 $data->area = $area;
                 $prt->printCommand($data);
@@ -51,19 +56,6 @@ return function (App $app) {
             return closeTab($response);
         });
 
-
-        $group->post('/orders', function (Request $request, Response $response) {
-            try {
-                $data = EncryptedTicket::decode((string) $request->getBody(), 'order-with-preaccount:v1');
-                $result = (new OrderHandler())->printCommandThenPreaccount($data->command, $data->preaccount);
-            } catch (InvalidArgumentException $exception) {
-                return jsonResponse($response, ['success' => false, 'message' => $exception->getMessage()], 400);
-            } catch (Throwable) {
-                $result = ['success' => false, 'message' => 'El servicio de impresión no confirmó el pedido.'];
-            }
-
-            return jsonResponse($response, $result, $result['success'] ? 200 : 500);
-        });
 
         $group->get('/pre-accounts', function (Request $request, Response $response) {
             $data = validateAndDecode($request);
@@ -91,6 +83,17 @@ return function (App $app) {
             return jsonResponse($response, $prt->printSaleNote($data));
         });
 
+        $group->get('/stock-balance', function (Request $request, Response $response) {
+            try {
+                (new StockBalanceHandler())->print(validateAndDecode($request));
+                return printTicketReply($response, ['success' => true]);
+            } catch (InvalidArgumentException) {
+                return printTicketReply($response, ['success' => false, 'message' => 'Los datos del cuadre son inválidos.'], 400);
+            } catch (Throwable) {
+                return printTicketReply($response, ['success' => false, 'message' => 'El agente no pudo imprimir el cuadre de stock.']);
+            }
+        });
+
         $group->get('/final-balance', function (Request $request, Response $response) {
             $data = validateAndDecode($request);
             $prt = new CashHandler();
@@ -98,39 +101,10 @@ return function (App $app) {
             return closeTab($response);
         });
 
-        $group->post('/final-balance', function (Request $request, Response $response) {
-            try {
-                $data = EncryptedTicket::decode((string) $request->getBody(), 'cash-box-closure:v1');
-                $result = (new CashHandler())->printFinalBalance($data);
-            } catch (InvalidArgumentException $exception) {
-                return jsonResponse($response, ['success' => false, 'message' => $exception->getMessage()], 400);
-            } catch (Throwable) {
-                $result = ['success' => false];
-            }
-
-            return $result['success']
-                ? jsonResponse($response, $result)
-                : jsonResponse($response, ['success' => false, 'message' => 'No se pudo imprimir el cierre de caja.'], 500);
-        });
-
         $group->post('/cancell-order', function (Request $request, Response $response) {
             $data = validateAndDecode($request);
             $prt = new PrintHandler();
             return jsonResponse($response, $prt->printCancelOrder($data));
-        });
-
-        $group->post('/stock-balance', function (Request $request, Response $response) {
-            $handler = new StockBalanceHandler();
-
-            try {
-                $handler->print((string) $request->getBody());
-            } catch (InvalidArgumentException $exception) {
-                return jsonResponse($response, ['success' => false, 'message' => $exception->getMessage()], 400);
-            } catch (Throwable) {
-                return jsonResponse($response, ['success' => false, 'message' => 'No se pudo imprimir el cuadre de stock.'], 500);
-            }
-
-            return jsonResponse($response, ['success' => true, 'message' => 'Cuadre de stock impreso.']);
         });
 
         $group->post('/expense', function (Request $request, Response $response) {

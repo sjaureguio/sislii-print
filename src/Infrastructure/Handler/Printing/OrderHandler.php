@@ -140,6 +140,9 @@ class OrderHandler
             if ($saleChannelId === '03') {
                 $this->text->new('TICKET DE ENVÍO');
                 $this->text->new('N° ' . $data->delivery->number);
+            } elseif ($saleChannelId === '04') {
+                $this->text->new('TICKET DE ENVÍO');
+                $this->text->new('N° ' . $data->order_number);
             } else {
                 $this->text->new('PRE-CUENTA');
                 $this->text->new('N° ' . $data->order_number);

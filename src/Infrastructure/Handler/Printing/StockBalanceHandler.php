@@ -7,20 +7,16 @@ namespace App\Infrastructure\Handler\Printing;
 use App\Domain\Printing\Printing;
 use App\Infrastructure\Handler\Printing\Sections\StockBalanceSection;
 use App\Infrastructure\Handler\Printing\Shared\Connector;
-use App\Infrastructure\Handler\Printing\Shared\EncryptedTicket;
 use App\Infrastructure\Handler\Printing\Shared\PrintText;
 use Exception;
-use JsonException;
 
 final class StockBalanceHandler
 {
     /**
-     * @throws JsonException
      * @throws Exception
      */
-    public function print(string $payload): void
+    public function print(object $data): void
     {
-        $data = EncryptedTicket::decode($payload, 'stock-balance:v1');
         $printer = (new Connector($data->printer))->getPrinter();
 
         try {
