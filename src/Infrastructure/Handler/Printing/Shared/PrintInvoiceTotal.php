@@ -25,13 +25,13 @@ class PrintInvoiceTotal
     public function printTotals(string|null $taxRegimeId, string $docTypeId): void
     {
         $this->printer->setJustification(Printer::JUSTIFY_RIGHT);
-        if ($taxRegimeId !== null && $taxRegimeId !== '01' && $docTypeId !== '80') {
-            if ($this->document->total_discount > 0) {
-                $fmtTotalDiscount = number_format(floatval($this->document->total_discount), 2);
-                $totalDiscount = str_pad($fmtTotalDiscount, 12, ' ', STR_PAD_LEFT);
-                $this->printText->new("DSCTO. TOTAL: {$this->document->currency} $totalDiscount");
-            }
+        $printTaxDetails = $taxRegimeId !== null && $taxRegimeId !== '01' && $docTypeId !== '80';
+        if (($printTaxDetails || ($this->document->checkout_discount_amount ?? 0) > 0) && $this->document->total_discount > 0) {
+            $discount = str_pad(number_format((float) $this->document->total_discount, 2), 12, ' ', STR_PAD_LEFT);
+            $this->printText->new("DSCTO. TOTAL: {$this->document->currency} $discount");
+        }
 
+        if ($printTaxDetails) {
             if ($this->document->total_exportation > 0) {
                 $fmtTotalExportation = number_format(floatval($this->document->total_exportation), 2);
                 $totalExportation = str_pad($fmtTotalExportation, 12, ' ', STR_PAD_LEFT);
@@ -73,6 +73,26 @@ class PrintInvoiceTotal
                 $total_igv = str_pad($fmtTotalIgv, 12, ' ', STR_PAD_LEFT);
                 $this->printText->new("IGV: {$this->document->currency} $total_igv");
             }
+        }
+
+        if (($this->document->delivery_fee ?? 0) > 0) {
+            $delivery = number_format((float) $this->document->delivery_fee, 2);
+            $label = 'Cargo por delivery';
+            if (($this->document->delivery_fee_taxable ?? false) && $taxRegimeId !== null && $taxRegimeId !== '01' && $docTypeId !== '80') {
+                $label .= ' (incluido)';
+            }
+            $this->printText->new($label);
+            $this->printText->new("{$this->document->currency} $delivery");
+        }
+
+        if (($this->document->card_payment_fee ?? 0) > 0) {
+            $fee = number_format((float) $this->document->card_payment_fee, 2);
+            $label = 'Comisión por pago con tarjeta';
+            if (($this->document->card_payment_fee_taxable ?? false) && $taxRegimeId !== null && $taxRegimeId !== '01' && $docTypeId !== '80') {
+                $label .= ' (incluida)';
+            }
+            $this->printText->new($label);
+            $this->printText->new("{$this->document->currency} $fee");
         }
 
         $fmtTotal = number_format(floatval($this->document->total), 2);

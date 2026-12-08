@@ -88,6 +88,14 @@ class IncomeSection extends AbstractSection
         $printer->setDoubleStrike();
         $text('TOTAL VENTAS: ' . $this->formatAmount($grandTotal));
         $printer->setDoubleStrike(false);
+        if (isset($data->income->sales->delivery_fees)) {
+            $text('Cargos por delivery');
+            $text($this->formatAmount((float) $data->income->sales->delivery_fees));
+        }
+        if (isset($data->income->sales->card_payment_fees)) {
+            $text('Comisiones por pago con tarjeta');
+            $text($this->formatAmount((float) $data->income->sales->card_payment_fees));
+        }
         $printer->setJustification();
         $printer->feed();
     }

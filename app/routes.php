@@ -74,6 +74,21 @@ return function (App $app) {
             return closeTab($response);
         });
 
+        $group->post('/bill', function (Request $request, Response $response) {
+            try {
+                $body = json_decode((string) $request->getBody(), flags: JSON_THROW_ON_ERROR);
+                $ticket = decodePrintTicket(is_object($body) ? ($body->print_data ?? null) : $body);
+                if (!isset($ticket->document, $ticket->company, $ticket->establishment, $ticket->printer)) {
+                    throw new InvalidArgumentException('Invalid invoice ticket');
+                }
+            } catch (InvalidArgumentException | JsonException) {
+                return jsonResponse($response, ['success' => false, 'message' => 'Los datos del comprobante son inválidos.'], 400);
+            }
+
+            $result = (new InvoiceHandler())->printInvoice($ticket);
+            return jsonResponse($response, $result, $result['success'] ? 200 : 500);
+        });
+
         $group->post('/receipt', function (Request $request, Response $response) {
             $data = validateAndDecode($request);
             $prt = new PrintSaleReceiptHandler();

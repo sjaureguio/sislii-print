@@ -14,8 +14,11 @@ use Psr\Http\Message\ServerRequestInterface as Request;
  */
 function validateAndDecode(Request $request): mixed
 {
-    $raw = $request->getQueryParams()['data'] ?? null;
+    return decodePrintTicket($request->getQueryParams()['data'] ?? null);
+}
 
+function decodePrintTicket(mixed $raw): object
+{
     if (!is_string($raw) || $raw === '') {
         throw new InvalidArgumentException('Missing data');
     }
@@ -31,7 +34,7 @@ function validateAndDecode(Request $request): mixed
     }
 
     $data = json_decode($decompressed);
-    if (json_last_error() !== JSON_ERROR_NONE) {
+    if (!is_object($data)) {
         throw new InvalidArgumentException('Invalid JSON');
     }
 
