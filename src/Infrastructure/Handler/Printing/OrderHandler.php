@@ -186,13 +186,13 @@ class OrderHandler
             $this->printer->setTextSize(1, 2);
             $this->printer->setEmphasis();
             $this->text->new($title);
-            $this->text->new('PEDIDO #'.$order->order_number);
+            $this->text->new('PEDIDO #' . $order->order_number);
             $this->printer->setEmphasis(false);
             $this->printer->setTextSize(1, 1);
 
             $this->text->new($area->area_name);
             if (isset($order->desk_name, $order->salon_name)) {
-                $this->text->new($order->salon_name.' / Mesa '.$order->desk_name);
+                $this->text->new($order->salon_name . ' / Mesa ' . $order->desk_name);
             } elseif ($channel !== '') {
                 $this->text->new($channel);
             }
@@ -202,9 +202,9 @@ class OrderHandler
                 $this->text->new($this->separator, false);
                 $this->printer->setEmphasis();
                 $this->text->new($item->name);
-                $quantity = 'RETIRAR: '.$item->quantity;
+                $quantity = 'RETIRAR: ' . $item->quantity;
                 if ($kind === 'reduction') {
-                    $quantity .= '   RESTAN: '.$item->remaining;
+                    $quantity .= '   RESTAN: ' . $item->remaining;
                 }
                 $this->text->new($quantity);
                 $this->printer->setEmphasis(false);
@@ -213,10 +213,10 @@ class OrderHandler
                     $this->text->new('PARA LLEVAR');
                 }
                 if (is_string($item->notes ?? null) && trim($item->notes) !== '') {
-                    $this->text->new('Nota del producto: '.$item->notes);
+                    $this->text->new('Nota del producto: ' . $item->notes);
                 }
                 if (!empty($item->reason) && $item->reason !== 'No especificado') {
-                    $this->text->new('Motivo: '.$item->reason);
+                    $this->text->new('Motivo: ' . $item->reason);
                 }
             }
 

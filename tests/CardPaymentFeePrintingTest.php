@@ -50,7 +50,7 @@ class CardPaymentFeePrintingTest extends TestCase
         self::assertContains("S/ 3.50\n", $lines);
         self::assertContains("Cargos por delivery\n", $lines);
         self::assertContains("S/ 8.25\n", $lines);
-        self::assertContains("TOTAL VENTAS: S/ 111.75\n", $lines);
+        self::assertContains("TOTAL COBRADO: S/ 111.75\n", $lines);
     }
 
     private function mockPrinter(array &$lines): Printer

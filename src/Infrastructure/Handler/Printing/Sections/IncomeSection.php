@@ -37,7 +37,7 @@ class IncomeSection extends AbstractSection
         $printer->feed();
         $printer->setJustification(Printer::JUSTIFY_CENTER);
         $text($this->separator, false);
-        $text('VENTAS POR METODO DE PAGO');
+        $text('COBROS POR METODO DE PAGO');
         $text($this->separator, false);
         $printer->setJustification();
         $text('M. PAGO                  OPERAC.           MONTO');
@@ -86,7 +86,7 @@ class IncomeSection extends AbstractSection
         $grandTotal = floatval($data->income->sales->total_sales);
         $printer->setFont();
         $printer->setDoubleStrike();
-        $text('TOTAL VENTAS: ' . $this->formatAmount($grandTotal));
+        $text('TOTAL COBRADO: ' . $this->formatAmount($grandTotal));
         $printer->setDoubleStrike(false);
         if (isset($data->income->sales->delivery_fees)) {
             $text('Cargos por delivery');

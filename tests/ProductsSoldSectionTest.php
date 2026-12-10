@@ -60,4 +60,49 @@ class ProductsSoldSectionTest extends TestCase
         self::assertSame(64, mb_strlen($itemLine));
         self::assertContains(str_repeat('=', 64), $lines);
     }
+
+    /** @dataProvider categoryPayloadVersions */
+    public function testCategoryPercentagesUseTheProductSubtotal(bool $includesCategorySummary): void
+    {
+        $output = '';
+        $printer = $this->getMockBuilder(Printer::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['text', 'feed', 'setFont', 'setDoubleStrike', 'setJustification', 'setTextSize'])
+            ->getMock();
+        $printer->method('text')->willReturnCallback(function (string $chunk) use (&$output): void {
+            $output .= $chunk;
+        });
+        $products = (object) [
+            'items' => [
+                (object) ['category_name' => 'Pollos', 'product_name' => 'Pollo', 'quantity_sold' => 11, 'unit_price' => 20, 'total' => 208],
+                (object) ['category_name' => 'Bebidas', 'product_name' => 'Gaseosa', 'quantity_sold' => 6, 'unit_price' => 8, 'total' => 64],
+            ],
+            'totals' => (object) ['grand_total' => 263.46],
+        ];
+        if ($includesCategorySummary) {
+            $products->totals->subtotal = 272;
+            $products->totals->global_order_discounts = 8.54;
+            $products->by_category = [
+                (object) ['category_name' => 'Pollos', 'quantity_sold' => 11, 'total' => 208, 'percentage' => 76.47],
+                (object) ['category_name' => 'Bebidas', 'quantity_sold' => 6, 'total' => 64, 'percentage' => 23.53],
+            ];
+        }
+
+        (new ProductsSoldSection(str_repeat('=', 64) . "\n"))->print(
+            $printer,
+            new PrintText($printer),
+            (object) ['products_sold' => $products],
+        );
+
+        self::assertStringContainsString("SUBTOTAL DE PRODUCTOS: S/ 272.00\n", $output);
+        self::assertStringContainsString("(-) DESCUENTOS DE PEDIDO: S/ 8.54\n", $output);
+        self::assertStringContainsString("TOTAL NETO VENDIDO: S/ 263.46\n", $output);
+        self::assertMatchesRegularExpression('/Pollos +11 +208\.00 +76\.47%/', $output);
+        self::assertMatchesRegularExpression('/Bebidas +6 +64\.00 +23\.53%/', $output);
+    }
+
+    public static function categoryPayloadVersions(): array
+    {
+        return ['server-calculated categories' => [true], 'legacy ticket' => [false]];
+    }
 }
