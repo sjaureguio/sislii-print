@@ -57,15 +57,9 @@ class OrderHandler
                 $product = mb_substr($item->name, 0, 58);
                 $quantity = str_pad((string) $item->quantity, 6);
                 $this->text->new($quantity . $product);
-                $text = '';
-                if (isset($item->notes)) {
-                    $text .= $item->notes;
-                }
+                $this->printItemNotes($item);
                 if ($item->to_take_away && $data->sale_channel_id === '02') {
-                    $text .= ' PARA LLEVAR';
-                }
-                if ($text !== '') {
-                    $this->text->new($text);
+                    $this->text->new('      PARA LLEVAR');
                 }
             }
             $this->printer->setTextSize(1, 1);
@@ -212,9 +206,7 @@ class OrderHandler
                 if ($item->to_take_away && $order->sale_channel_id === '02') {
                     $this->text->new('PARA LLEVAR');
                 }
-                if (is_string($item->notes ?? null) && trim($item->notes) !== '') {
-                    $this->text->new('Nota del producto: ' . $item->notes);
-                }
+                $this->printItemNotes($item, 'Nota del producto: ');
                 if (!empty($item->reason) && $item->reason !== 'No especificado') {
                     $this->text->new('Motivo: ' . $item->reason);
                 }
@@ -225,6 +217,27 @@ class OrderHandler
             $this->printer->cut();
         } finally {
             $this->printer->close();
+        }
+    }
+
+    private function printItemNotes(object $item, string $prefix = ''): void
+    {
+        $notes = $item->notes ?? null;
+        if (is_string($notes)) {
+            if (trim($notes) !== '') {
+                $this->text->new($prefix . $notes);
+            }
+
+            return;
+        }
+
+        // The API includes printable modifiers and their quantities in the list of item notes.
+        if (is_array($notes)) {
+            foreach ($notes as $note) {
+                if (is_string($note) && trim($note) !== '') {
+                    $this->text->new(($prefix ?: '      ') . $note);
+                }
+            }
         }
     }
 
@@ -271,9 +284,7 @@ class OrderHandler
                 $total = str_pad($totalFmt, 8, ' ', STR_PAD_LEFT);
 
                 $this->text->new($quantity . $product . $unitPrice . $total);
-                if (isset($item->notes)) {
-                    $this->text->new($item->notes);
-                }
+                $this->printItemNotes($item);
                 if ($item->discount && $item->discount->amount > 0) {
                     $this->text->new("      Descto: " . number_format($item->discount->amount, 2));
                 }
